@@ -40,6 +40,8 @@ class Quote extends Model implements QuoteContract
         'attention_name',
         'client_mobile',
         'client_email',
+        'client_vat_number',
+        'client_cr_number',
         'greeting',
         'event_type',
         'event_at',

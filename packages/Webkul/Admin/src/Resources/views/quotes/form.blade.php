@@ -21,6 +21,8 @@
         ->all();
     $initial = [
         'contactId' => (string) old('person_id', $quote->person_id),
+        'clientVatNumber' => old('client_vat_number', $quote->client_vat_number),
+        'clientCrNumber' => old('client_cr_number', $quote->client_cr_number),
         'guestCount' => (int) old('guest_count', $quote->guest_count ?: 150),
         'vatPercent' => (float) old('vat_percent', $quote->vat_percent ?? $settings?->vat_percent ?? 15),
         'adjustment' => (float) old('adjustment_amount', $quote->adjustment_amount ?: 0),
@@ -216,6 +218,14 @@
                         <input type="hidden" name="client_mobile" :value="selectedContact?.mobile || ''">
                         <input type="hidden" name="client_email" :value="selectedContact?.email || ''">
                     </div>
+                    <div>
+                        <label for="client-vat-number" class="{{ $labelClass }}">@lang('admin::app.quotes.form.client-vat-number')</label>
+                        <input id="client-vat-number" name="client_vat_number" v-model="clientVatNumber" maxlength="50" dir="ltr" class="{{ $inputClass }}">
+                    </div>
+                    <div>
+                        <label for="client-cr-number" class="{{ $labelClass }}">@lang('admin::app.quotes.form.client-cr-number')</label>
+                        <input id="client-cr-number" name="client_cr_number" v-model="clientCrNumber" maxlength="50" dir="ltr" class="{{ $inputClass }}">
+                    </div>
                     <div class="col-span-2 max-md:col-span-1"><label class="{{ $labelClass }}">@lang('admin::app.quotes.form.introduction')</label><textarea name="greeting" rows="4" class="{{ $inputClass }}">{{ old('greeting', $quote->greeting ?: $settings?->greeting_template) }}</textarea></div>
                     <input type="hidden" name="description" value="{{ old('description', $quote->description ?: trans('admin::app.quotes.form.default-description')) }}">
                 </div>
@@ -329,6 +339,8 @@
                     unnamedDish: @json(trans('admin::app.quotes.form.unnamed-dish')),
                 },
                 selectedContactId: this.initial.contactId || '',
+                clientVatNumber: this.initial.clientVatNumber || '',
+                clientCrNumber: this.initial.clientCrNumber || '',
                 contactOptions,
                 contactSearch: selectedContact ? [selectedContact.name, selectedContact.company, selectedContact.mobile].filter(Boolean).join(' — ') : '',
                 contactResults: [],
@@ -406,6 +418,10 @@
                     });
             },
             selectContact(contact) {
+                if (String(contact.id) !== String(this.selectedContactId)) {
+                    this.clientVatNumber = '';
+                    this.clientCrNumber = '';
+                }
                 const existingIndex = this.contactOptions.findIndex(option => Number(option.id) === Number(contact.id));
 
                 if (existingIndex === -1) this.contactOptions.push(contact);

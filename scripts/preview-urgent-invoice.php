@@ -16,11 +16,13 @@ $invoice->forceFill([
         'address_en' => 'Sample address, Riyadh, Saudi Arabia',
         'building' => '1234', 'street' => 'Sample Street', 'district' => 'Sample District',
         'city' => 'Riyadh', 'postal_code' => '12345', 'country_code' => 'SA',
+        'bank' => ['name' => 'Sample Bank', 'beneficiary' => 'Sample Catering', 'iban' => 'TEST00000000', 'account_number' => '0000000000'],
     ],
     'buyer_snapshot' => [
         'buyer_name' => 'Sample Customer - NOT A REAL CUSTOMER', 'buyer_name_ar' => 'عميل تجريبي — ليس عميلاً حقيقياً',
         'buyer_address' => 'Sample buyer address, Riyadh', 'buyer_address_ar' => 'عنوان مشتري تجريبي، الرياض',
         'buyer_city' => 'Riyadh', 'buyer_vat_registered' => false,
+        'buyer_cr_number' => 'TEST CR', 'buyer_country' => 'Saudi Arabia',
         'supply_date' => now('Asia/Riyadh')->toDateString(),
         'payment_method' => 'bank_transfer', 'payment_status' => 'pending',
     ],

@@ -46,6 +46,7 @@ class UrgentInvoiceIssuer
             $totals = $this->validator->validate($preview);
             $buyer = $this->details->buyer($input, $preview);
             $seller = $this->details->seller();
+            $seller['bank'] = $preview['bank'];
             $items = $preview['items'];
             foreach ($items as $index => &$item) {
                 $item['name_ar'] = $buyer['item_names_ar'][$index];

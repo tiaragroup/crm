@@ -72,6 +72,12 @@ class ProposalWordExporter
         $left->addText('PREPARED FOR', ['size' => 7, 'bold' => true, 'color' => $gold]);
         $left->addText($proposal['client_company'] ?: $proposal['attention_name'] ?: 'Client', ['bold' => true, 'size' => 11]);
         $left->addText((string) ($proposal['attention_name'] ?? ''));
+        if (filled($proposal['client_vat_number'] ?? null)) {
+            $left->addText('Client VAT number: '.$proposal['client_vat_number']);
+        }
+        if (filled($proposal['client_cr_number'] ?? null)) {
+            $left->addText('Client CR number: '.$proposal['client_cr_number']);
+        }
         $left->addText((string) ($proposal['client_mobile'] ?? ''));
         $left->addText((string) ($proposal['client_email'] ?? ''));
         $right = $cover->addCell(4700, ['bgColor' => 'F4F2ED']);

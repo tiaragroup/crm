@@ -473,6 +473,8 @@ return [
             'export-note'              => 'Your quotation data stays unchanged; only the exported PDF language changes.',
             'validation-title'         => 'Please correct the proposal information.',
             'proposal-client'          => 'Proposal & Client',
+            'client-vat-number'        => 'Client VAT number',
+            'client-cr-number'         => 'Client CR number',
             'proposal-client-info'     => 'Cover-page information shown to the client.',
             'subject'                  => 'Proposal subject',
             'reference'                => 'Proposal reference',

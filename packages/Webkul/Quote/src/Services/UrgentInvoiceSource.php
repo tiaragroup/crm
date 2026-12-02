@@ -55,6 +55,14 @@ class UrgentInvoiceSource
 
             'seller' => config('urgent_invoice.seller'),
 
+            'bank' => filled(config('urgent_invoice.bank.iban'))
+                ? config('urgent_invoice.bank')
+                : [
+                    'name' => $quote->getRawOriginal('bank_name'),
+                    'beneficiary' => $quote->getRawOriginal('bank_account_name'),
+                    'iban' => $quote->getRawOriginal('iban'),
+                ],
+
             'buyer' => [
                 'company_name' => $quote->client_company
                     ?: $quote->person?->organization?->name,

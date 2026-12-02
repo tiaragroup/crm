@@ -39,6 +39,8 @@ class ProposalSnapshot
                 'attention_name'             => $quote->attention_name,
                 'client_mobile'              => $quote->client_mobile,
                 'client_email'               => $quote->client_email,
+                'client_vat_number'          => $quote->client_vat_number,
+                'client_cr_number'           => $quote->client_cr_number,
                 'greeting'                   => $quote->greeting,
                 'event_type'                 => $quote->event_type,
                 'event_at'                   => optional($quote->event_at)->format('Y-m-d H:i:s'),

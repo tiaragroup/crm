@@ -10,6 +10,13 @@ return [
 
     'currency' => 'SAR',
 
+    'bank' => [
+        'name' => env('TIARA_INVOICE_BANK_NAME'),
+        'beneficiary' => env('TIARA_INVOICE_BANK_BENEFICIARY'),
+        'iban' => env('TIARA_INVOICE_BANK_IBAN'),
+        'account_number' => env('TIARA_INVOICE_BANK_ACCOUNT_NUMBER'),
+    ],
+
     'seller' => [
         'legal_name_ar' => env('TIARA_INVOICE_LEGAL_NAME_AR'),
         'legal_name_en' => env('TIARA_INVOICE_LEGAL_NAME_EN'),
@@ -22,6 +29,7 @@ return [
         'district'      => env('TIARA_INVOICE_DISTRICT'),
         'city'          => env('TIARA_INVOICE_CITY'),
         'postal_code'   => env('TIARA_INVOICE_POSTAL_CODE'),
+        'additional_number' => env('TIARA_INVOICE_ADDITIONAL_NUMBER'),
         'country_code'  => 'SA',
 
         'address_ar' => env('TIARA_INVOICE_ADDRESS_AR'),

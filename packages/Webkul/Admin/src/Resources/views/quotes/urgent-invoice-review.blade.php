@@ -225,6 +225,12 @@
                 @foreach (['buyer_name_ar' => 'Buyer legal name in Arabic / الاسم القانوني بالعربية', 'buyer_address_ar' => 'Buyer address in Arabic / العنوان بالعربية'] as $field => $label)
                     <div><label>{{ $label }}</label><input dir="rtl" name="{{ $field }}" class="{{ $inputClass }}" value="{{ old($field, $values[$field] ?? '') }}"></div>
                 @endforeach
+                <details @if(collect($values)->only(['buyer_cr_number','buyer_district','buyer_postal_code','buyer_additional_number','buyer_country'])->filter()->isNotEmpty()) open @endif>
+                    <summary>Additional buyer details (optional) / بيانات المشتري الإضافية</summary>
+                    @foreach (['buyer_cr_number' => 'Commercial registration / السجل التجاري', 'buyer_district' => 'District / الحي', 'buyer_postal_code' => 'Postal code / الرمز البريدي', 'buyer_additional_number' => 'Additional number / الرقم الإضافي', 'buyer_country' => 'Country / الدولة'] as $field => $label)
+                        <label>{{ $label }}<input name="{{ $field }}" class="{{ $inputClass }}" value="{{ old($field, $values[$field] ?? '') }}"></label>
+                    @endforeach
+                </details>
                 <div><label>Actual supply date / تاريخ التوريد الفعلي</label><input type="date" name="supply_date" required max="{{ now('Asia/Riyadh')->toDateString() }}" class="{{ $inputClass }}" value="{{ old('supply_date', $values['supply_date'] ?? '') }}"></div>
                 @foreach ($preview['items'] as $index => $item)
                     <div><label>Arabic description / الوصف العربي: {{ $item['name'] }}</label><input dir="rtl" name="item_names_ar[{{ $index }}]" required class="{{ $inputClass }}" value="{{ old('item_names_ar.'.$index, $values['item_names_ar'][$index] ?? '') }}"></div>

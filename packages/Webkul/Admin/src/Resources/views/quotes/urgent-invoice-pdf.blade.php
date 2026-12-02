@@ -1,39 +1,88 @@
 <!DOCTYPE html>
-<html lang="ar"><head><meta charset="UTF-8"><style>
-body {font-family: dejavusans; font-size: 9pt; color: #26323e;} h1 {font-size:18pt; color:#9c713c;} h2 {font-size:11pt;color:#9c713c;margin:4mm 0 2mm;}
-table {width:100%;border-collapse:collapse;} td, th {padding:2mm;vertical-align:top;} .lines th {background:#9c713c;color:white;font-size:8pt;} .lines td {border-bottom:1px solid #ddd;} .amount {text-align:right;white-space:nowrap;} .ar {direction:rtl;text-align:right;} .muted {color:#65717a;} .box {background:#f6f3ee;} .total {background:#9c713c;color:white;font-size:13pt;} .small {font-size:8pt;}
-.total td {color:#ffffff;}
+<html><head><meta charset="UTF-8"><style>
+@page {background-image:url('{{ $art }}/border.svg'); background-position:center; background-repeat:no-repeat; margin-footer:9mm; footer:html_invoiceFooter;}
+body {font-family:dejavusans;color:#203d42;font-size:9pt;}
+table {width:100%;border-collapse:collapse;} td, th {vertical-align:middle;}
+.header td {padding:1.6mm;} .meta td {padding:1.6mm 2mm;border:0.2mm solid #dfc49c;background:#fcf9f5;font-size:9pt;}
+.caption {font-size:6.7pt;color:#986127;} .title {font-size:21pt;color:#203d42;} .english {font-family:dejavuserif;font-size:12pt;letter-spacing:1pt;color:#976123;}
+.parties td {border:0.15mm solid #dbcdb7;padding:1.25mm;font-size:8pt;text-align:center;}
+.parties .key {color:#5b7376;background:#faf8f3;font-size:7pt;text-align:left;}
+.parties .ar {text-align:right;} .parties .gold {background:#b27d3b;color:#fff;font-weight:bold;font-size:9pt;text-align:left;padding:1.8mm;}
+.parties .gap {width:3mm;background:white;border:0;}
+.items th {background:#203d42;color:white;font-weight:normal;font-size:8pt;padding:2.1mm 2mm;border-bottom:0.3mm solid #d6a15d;}
+.items td {border-bottom:0.2mm solid #e1d7c5;padding:2.6mm 2mm;}
+.num {text-align:right;white-space:nowrap;} .summary td {padding:2mm;border-bottom:0.2mm solid #e1d7c5;}
+.final td {background:#203d42;color:white;border:0.3mm solid #c79757;font-weight:bold;}
+.bank {background:#fcf9f5;border:0.2mm solid #e1d7c5;border-left:0.8mm solid #d6a15d;}
+.bank td {font-size:8pt;padding:1.1mm 3mm;} .bank .heading {font-weight:bold;color:#805728;padding-top:2mm;}
 </style></head><body>
+<htmlpagefooter name="invoiceFooter">
+<table style="border-top:0.2mm solid #d6ab75;font-size:7pt;color:#627174"><tr>
+<td width="33%">{{ $sample ? 'Test copy / نسخة تجريبية' : '' }}</td>
+<td align="center" style="color:#926339">Tiara Catering</td><td width="33%" align="right">{PAGENO} / {nbpg}</td>
+</tr></table>
+</htmlpagefooter>
 @php
-    $s = $invoice->seller_snapshot; $b = $invoice->buyer_snapshot; $t = $invoice->totals_snapshot;
+    $s = $invoice->seller_snapshot;
+    $b = $invoice->buyer_snapshot;
+    $t = $invoice->totals_snapshot;
     $issued = \Carbon\CarbonImmutable::parse($invoice->getAttributes()['issued_at'], 'UTC')->setTimezone('Asia/Riyadh');
+    $simple = $invoice->invoice_type === 'simplified';
     $money = fn ($cents) => intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     $cents = fn ($value) => (int) explode('.', $value)[0] * 100 + (int) str_pad(substr(explode('.', $value)[1] ?? '', 0, 2), 2, '0');
+    $rate = rtrim(rtrim($t['vat_rate'] ?? '15.00', '0'), '.');
+    $parties = [
+        ['Name','الاسم',[$s['legal_name_en'], $s['legal_name_ar']],[$b['buyer_name'], $b['buyer_name_ar']]],
+        ['Address','العنوان',[trim(($s['building'] ?? '').' '.($s['street'] ?? '')) ?: ($s['address_en'] ?? ''), $s['address_ar'] ?? ''],[$b['buyer_address'] ?? '', $b['buyer_address_ar'] ?? '']],
+        ['District','الحي',[$s['district'] ?? ''],[$b['buyer_district'] ?? '']],
+        ['City','المدينة',[$s['city'] ?? ''],[$b['buyer_city'] ?? '']],
+        ['Country','الدولة',[($s['country_code'] ?? '') === 'SA' ? 'Saudi Arabia / السعودية' : ($s['country_code'] ?? '')],[$b['buyer_country'] ?? '']],
+        ['Postal code','الرمز البريدي',[$s['postal_code'] ?? ''],[$b['buyer_postal_code'] ?? '']],
+        ['Additional no.','الرقم الإضافي',[$s['additional_number'] ?? ''],[$b['buyer_additional_number'] ?? '']],
+        ['VAT number','الرقم الضريبي',[$s['vat_number']],[$b['buyer_vat_number'] ?? '']],
+        ['Other ID','معرّف آخر',['CR '.$s['cr_number']],[filled($b['buyer_cr_number'] ?? '') ? 'CR '.$b['buyer_cr_number'] : '']],
+    ];
+    $bank = $s['bank'] ?? [];
 @endphp
-<table><tr><td width="24%">@if($logo)<img src="var:tiaraLogo" style="width:34mm">@endif</td><td style="text-align:right">
-<h1>{{ $invoice->invoice_type === 'simplified' ? 'فاتورة ضريبية مبسطة' : 'فاتورة ضريبية' }}</h1>
-<strong>{{ $invoice->invoice_type === 'simplified' ? 'Simplified Tax Invoice' : 'Tax Invoice' }}</strong><br>{{ $invoice->invoice_number }}
-</td></tr></table>
-<table class="box"><tr><td>Issue date / تاريخ الإصدار<br><strong>{{ $issued->format('Y-m-d H:i:s') }} +03:00</strong></td><td>Supply date / تاريخ التوريد<br><strong>{{ $b['supply_date'] }}</strong></td><td>Proposal / العرض<br><strong>{{ $invoice->source_quote_reference }} / {{ $invoice->source_quote_revision }}</strong></td></tr></table>
-<table><tr><td width="50%"><h2>Seller / البائع</h2><div class="ar">{{ $s['legal_name_ar'] }}</div><strong>{{ $s['legal_name_en'] }}</strong><br>
-<div class="ar">{{ $s['address_ar'] }}</div>{{ $s['address_en'] }}<br>
-{{ $s['building'] }}, {{ $s['street'] }}, {{ $s['district'] }}, {{ $s['city'] }}, {{ $s['postal_code'] }}, SA<br>
-VAT / الرقم الضريبي: {{ $s['vat_number'] }}<br>CR / السجل التجاري: {{ $s['cr_number'] }}
-</td><td><h2>Buyer / المشتري</h2><div class="ar">{{ $b['buyer_name_ar'] }}</div><strong>{{ $b['buyer_name'] }}</strong><br>
-<div class="ar">{{ $b['buyer_address_ar'] ?? '' }}</div>{{ $b['buyer_address'] ?? '' }}<br>{{ $b['buyer_city'] ?? '' }}<br>
-@if($b['buyer_vat_registered']) VAT / الرقم الضريبي: {{ $b['buyer_vat_number'] }} @endif
-</td></tr></table>
-<h2>Invoice items / بنود الفاتورة</h2>
-<table class="lines"><thead><tr><th>Description<br>الوصف</th><th>Qty<br>الكمية</th><th>Unit price<br>سعر الوحدة</th><th>Discount<br>الخصم</th><th>Taxable<br>المبلغ الخاضع</th><th>VAT rate<br>نسبة الضريبة</th></tr></thead><tbody>
+<table class="header"><tr>
+<td width="28%"><img src="var:tiaraLogo" width="43mm"></td>
+<td width="43%" style="text-align:center"><b class="title">{{ $simple ? 'فاتورة ضريبية مبسطة' : 'فاتورة ضريبية' }}</b><br><span class="english">{{ $simple ? 'SIMPLIFIED TAX INVOICE' : 'TAX INVOICE' }}</span><br><span style="color:#d6a15d">─ ◆ ─</span></td>
+<td><table class="meta">
+<tr><td><span class="caption">INVOICE NO. / رقم الفاتورة</span><br><b>{{ $invoice->invoice_number }}</b></td></tr>
+<tr><td><span class="caption">ISSUE DATE / تاريخ الإصدار</span><br><b>{{ $issued->format('d M Y') }}</b></td></tr>
+<tr><td><span class="caption">PROPOSAL REF. / مرجع العرض</span><br><b>{{ $invoice->source_quote_reference ?: $invoice->source_quote_id }}@if($invoice->source_quote_revision !== null) / {{ $invoice->source_quote_revision }}@endif</b></td></tr>
+</table></td></tr></table>
+<hr style="color:#d3a363;margin:4mm 0">
+<table class="parties">
+<tr><td class="gold" colspan="3">SELLER / المورد</td><td class="gap"></td><td class="gold" colspan="3">BUYER / العميل</td></tr>
+@foreach($parties as [$en, $ar, $sellerValues, $buyerValues])
+<tr>
+@foreach([$sellerValues, $buyerValues] as $values)
+@if(!$loop->first)<td class="gap"></td>@endif
+<td class="key" width="10%">{{ $en }}</td>
+<td width="27%">@forelse(array_unique(array_filter($values, 'strlen')) as $value)@if(!$loop->first)<br>@endif{{ $value }}@empty — @endforelse</td>
+<td width="11%" class="key ar">{{ $ar }}</td>
+@endforeach
+</tr>
+@endforeach
+</table>
+<table class="items" style="margin-top:6mm"><thead><tr>
+<th style="text-align:left" width="40%">Description<br>الوصف</th><th>Qty<br>الكمية</th><th class="num">Unit price<br>سعر الوحدة</th><th class="num">VAT %<br>الضريبة</th><th class="num">Taxable amount<br>المبلغ الخاضع للضريبة</th>
+</tr></thead><tbody>
 @foreach($invoice->items_snapshot as $item)
-<tr><td><div class="ar">{{ $item['name_ar'] }}</div>{{ $item['name'] }}</td><td class="amount">{{ $item['quantity'] }}</td><td class="amount">{{ $money($cents($item['unit_price'])) }}</td><td class="amount">{{ $money($cents($item['discount_amount'] ?: '0')) }}</td><td class="amount">{{ $money($cents($item['line_total']) - $cents($item['discount_amount'] ?: '0')) }}</td><td class="amount">15%</td></tr>
+<tr><td><b>{{ $item['name'] }}</b><br>{{ $item['name_ar'] }}</td><td align="center">{{ $item['quantity'] }}</td><td class="num">{{ $money($cents($item['unit_price'])) }}</td><td class="num">{{ $rate }}%</td><td class="num">{{ $money($cents($item['line_total']) - $cents($item['discount_amount'] ?: '0')) }}</td></tr>
 @endforeach
 </tbody></table>
-<table style="margin-top:5mm"><tr><td width="40%"><img src="var:invoiceQr" style="width:45mm;height:45mm"><br><span class="small">SAR / جميع المبالغ بالريال السعودي</span></td><td>
-<table><tr><td>Subtotal / الإجمالي قبل الخصم</td><td class="amount">{{ $t['subtotal'] }}</td></tr><tr><td>Discount / الخصم</td><td class="amount">{{ $t['discount'] }}</td></tr><tr><td>Taxable amount / الخاضع للضريبة</td><td class="amount">{{ $t['taxable_amount'] }}</td></tr><tr><td>VAT 15% / ضريبة القيمة المضافة</td><td class="amount">{{ $t['vat_amount'] }}</td></tr><tr class="total"><td>Total / الإجمالي</td><td class="amount">{{ $t['grand_total'] }}</td></tr></table>
+<table style="margin-top:4mm"><tr><td width="51%"><img src="var:invoiceQr" width="43mm"></td><td>
+<table class="summary"><tr><td>Total taxable amount excluding VAT<br>إجمالي المبلغ الخاضع للضريبة قبل احتسابها</td><td class="num">{{ $t['taxable_amount'] }}</td></tr>
+<tr><td>VAT ({{ $rate }}%) / الضريبة</td><td class="num">{{ $t['vat_amount'] }}</td></tr>
+<tr class="final"><td>TOTAL / الإجمالي</td><td class="num" style="color:#edb566;font-size:14pt"><img src="{{ $art }}/riyal.svg" width="3.5mm"> {{ $t['grand_total'] }}</td></tr></table>
 </td></tr></table>
-<div class="box" style="padding:3mm"><strong>Payment at issuance / الدفع عند الإصدار</strong><br>
-{{ ['bank_transfer' => 'Bank transfer / تحويل بنكي', 'cash' => 'Cash / نقداً', 'card' => 'Card / بطاقة'][$b['payment_method']] }} — {{ $b['payment_status'] === 'received' ? 'Confirmed received in full / تم تأكيد الاستلام بالكامل' : 'Payment pending / بانتظار الدفع' }}
-@if($b['payment_status'] === 'received')<br>Reference / المرجع: {{ $b['transaction_reference'] }}<br>Received at / تاريخ الاستلام: {{ $b['payment_received_at'] }} (Asia/Riyadh)@endif
-</div>
+@if(filled($bank['iban'] ?? null))
+<table class="bank" style="margin-top:5mm"><tr><td class="heading" colspan="2">◆ BANK DETAILS / البيانات البنكية</td></tr>
+<tr><td width="33%">Bank name / اسم البنك</td><td>{{ implode(' · ', array_filter([$bank['name'] ?? '', $bank['beneficiary'] ?? ''])) }}</td></tr>
+<tr><td>IBAN / رقم الآيبان</td><td>{{ implode(' ', str_split(preg_replace('/\s+/', '', $bank['iban']), 4)) }}</td></tr>
+@if(filled($bank['account_number'] ?? null))<tr><td>Account number / رقم الحساب</td><td>{{ $bank['account_number'] }}</td></tr>@endif
+</table>
+@endif
 </body></html>

@@ -3,7 +3,9 @@
     $isArabic = $locale === 'ar';
     $company = $snapshot['company'] ?? [];
     $proposal = $snapshot['proposal'] ?? [];
-    $sections = collect($snapshot['menu_sections'] ?? []);
+    $sections = collect($snapshot['menu_sections'] ?? [])
+        ->filter(fn ($section) => filled($section['items'] ?? null));
+    $pageCount = $sections->isEmpty() ? 3 : 4;
     $pricingItems = collect($snapshot['pricing_items'] ?? []);
     $salesContact = $snapshot['sales_contact'] ?? [];
     $salesFooter = collect([
@@ -44,7 +46,7 @@
         'event_type' => 'نوع الفعالية', 'date_time' => 'التاريخ والوقت', 'venue' => 'الموقع / القاعة',
         'setup' => 'وصف التجهيز', 'guests' => 'عدد الضيوف', 'service' => 'الخدمات المشمولة',
         'catering_function' => 'فعالية ضيافة', 'tbc' => 'يحدد لاحقاً', 'menu' => 'القائمة المقترحة',
-        'selections' => 'اختيارات', 'menu_selections' => 'اختيارات القائمة', 'menu_pending' => 'سيتم تأكيد القائمة مع العميل.',
+        'selections' => 'اختيارات',
         'service_inclusions' => 'الخدمات المشمولة', 'investment' => 'التكلفة المتوقعة لخدمات الضيافة',
         'description' => 'الوصف', 'price_person' => 'السعر / للفرد', 'guests_short' => 'الضيوف', 'amount_sar' => 'المبلغ (ر.س)',
         'included' => 'مشمول', 'before_vat' => 'الإجمالي قبل الضريبة', 'vat' => 'ضريبة القيمة المضافة',
@@ -61,7 +63,7 @@
         'event_type' => 'Event Type', 'date_time' => 'Date & Time', 'venue' => 'Location / Venue',
         'setup' => 'Set-up Description', 'guests' => 'Guest Count', 'service' => 'Service Includes',
         'catering_function' => 'Catering Function', 'tbc' => 'To be confirmed', 'menu' => 'Proposed Menu',
-        'selections' => 'Selections', 'menu_selections' => 'Menu selections', 'menu_pending' => 'Menu to be confirmed with the client.',
+        'selections' => 'Selections',
         'service_inclusions' => 'Service Inclusions', 'investment' => 'Anticipated Catering Investment',
         'description' => 'Description', 'price_person' => 'Price / Person', 'guests_short' => 'Guests', 'amount_sar' => 'Amount (SAR)',
         'included' => 'Included', 'before_vat' => 'Total before VAT', 'vat' => 'VAT', 'total_vat' => 'TOTAL INCLUDING VAT',
@@ -96,6 +98,8 @@
     <style>
         @if (! $isArabic)
             @page { size: letter portrait; margin: 0; }
+        @else
+            .client-details td { text-align: right; }
         @endif
         * { box-sizing: border-box; }
         body { margin: 0; color: #242424; font-family: DejaVu Sans, Arial, sans-serif; font-size: 10.5px; line-height: 1.22; }
@@ -177,9 +181,15 @@
         </tr></table>
 
         <div class="section-title">{{ $labels['prepared_for'] }}</div>
-        <table class="details-table">
+        <table class="details-table client-details">
             <tr><td>{{ $labels['client_company'] }}</td><td>{{ $proposal['client_company'] ?: $proposal['attention_name'] ?: ($isArabic ? 'العميل' : 'Client') }}</td></tr>
             <tr><td>{{ $labels['attention'] }}</td><td>{{ $proposal['attention_name'] ?: '-' }}</td></tr>
+            @if (filled($proposal['client_vat_number'] ?? null))
+                <tr><td>@lang('admin::app.quotes.form.client-vat-number', [], $locale)</td><td dir="ltr">{{ $proposal['client_vat_number'] }}</td></tr>
+            @endif
+            @if (filled($proposal['client_cr_number'] ?? null))
+                <tr><td>@lang('admin::app.quotes.form.client-cr-number', [], $locale)</td><td dir="ltr">{{ $proposal['client_cr_number'] }}</td></tr>
+            @endif
             <tr><td>{{ $labels['mobile'] }}</td><td dir="ltr">{{ $proposal['client_mobile'] ?: '-' }}</td></tr>
             <tr><td>{{ $labels['email'] }}</td><td dir="ltr">{{ $proposal['client_email'] ?: '-' }}</td></tr>
         </table>
@@ -200,12 +210,13 @@
             <tr class="tall"><td>{{ $labels['service'] }}</td><td>{{ $serviceInclusions->implode($isArabic ? '، ' : ', ') ?: '-' }}</td></tr>
         </table>
 
-        <div class="footer">{{ $salesFooter }}<span class="right">{{ $labels['page'] }} 1 {{ $labels['of'] }} 4</span></div>
+        <div class="footer">{{ $salesFooter }}<span class="right">{{ $labels['page'] }} 1 {{ $labels['of'] }} {{ $pageCount }}</span></div>
     </section>
+    @if ($sections->isNotEmpty())
     @if ($isArabic)<pagebreak />@endif
     <section class="page page-two">
         <div class="section-title">{{ $labels['menu'] }}</div>
-        @forelse ($sections->take(4) as $section)
+        @foreach ($sections->take(4) as $section)
             <table class="menu-box">
                 <thead><tr><th colspan="2">{{ $localValue($section, 'name') }} ({{ count($section['items'] ?? []) }} {{ $labels['selections'] }})</th></tr></thead>
                 <tbody>
@@ -215,11 +226,10 @@
                     @endforeach
                 </tbody>
             </table>
-        @empty
-            <table class="menu-box"><thead><tr><th>{{ $labels['menu_selections'] }}</th></tr></thead><tbody><tr><td>{{ $labels['menu_pending'] }}</td></tr></tbody></table>
-        @endforelse
-        <div class="footer"><span class="right">{{ $labels['page'] }} 2 {{ $labels['of'] }} 4</span></div>
+        @endforeach
+        <div class="footer"><span class="right">{{ $labels['page'] }} 2 {{ $labels['of'] }} {{ $pageCount }}</span></div>
     </section>
+    @endif
     @if ($isArabic)<pagebreak />@endif
     <section class="page page-three">
         <div class="micro-header"><strong>{{ $companyName }}</strong> &nbsp;|&nbsp; {{ $tagline }}<span class="right">{{ $proposalTitle }}</span></div>
@@ -260,7 +270,7 @@
         <p>{{ $pricingTerms }}</p>
         <div class="term-label">{{ $labels['invoicing'] }}</div>
 
-        <div class="footer">{{ $salesFooter }}<span class="right">{{ $labels['page'] }} 3 {{ $labels['of'] }} 4</span></div>
+        <div class="footer">{{ $salesFooter }}<span class="right">{{ $labels['page'] }} {{ $pageCount - 1 }} {{ $labels['of'] }} {{ $pageCount }}</span></div>
     </section>
     @if ($isArabic)<pagebreak />@endif
     <section class="page page-four">
@@ -286,7 +296,7 @@
             </tr>
         </table>
 
-        <div class="footer"><span class="right">{{ $labels['page'] }} 4 {{ $labels['of'] }} 4</span></div>
+        <div class="footer"><span class="right">{{ $labels['page'] }} {{ $pageCount }} {{ $labels['of'] }} {{ $pageCount }}</span></div>
     </section>
 </body>
 </html>

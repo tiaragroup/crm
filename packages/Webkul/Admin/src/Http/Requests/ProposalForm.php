@@ -72,6 +72,8 @@ class ProposalForm extends AttributeForm
             'attention_name'                           => ['nullable', 'string', 'max:255'],
             'client_mobile'                            => ['nullable', 'string', 'max:50'],
             'client_email'                             => ['nullable', 'email', 'max:255'],
+            'client_vat_number'                        => ['nullable', 'string', 'max:50'],
+            'client_cr_number'                         => ['nullable', 'string', 'max:50'],
             'event_type'                               => ['nullable', 'string', 'max:255'],
             'event_at'                                 => ['nullable', 'date', 'after_or_equal:now'],
             'venue'                                    => ['nullable', 'string', 'max:255'],

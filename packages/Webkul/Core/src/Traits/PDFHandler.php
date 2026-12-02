@@ -42,9 +42,7 @@ trait PDFHandler
             return response()->streamDownload(fn () => print ($mPDF->Output('', 'S')), $fileName.'.pdf');
         }
 
-        $html = mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8');
-
-        return Pdf::loadHTML($this->adjustArabicAndPersianContent($html))
+        return Pdf::loadHTML($this->adjustArabicAndPersianContent($html), 'UTF-8')
             ->setPaper($paper, 'portrait')
             ->set_option('defaultFont', 'Courier')
             ->download($fileName.'.pdf');
@@ -62,7 +60,7 @@ trait PDFHandler
         $p = $arabic->arIdentify($html);
 
         for ($i = count($p) - 1; $i >= 0; $i -= 2) {
-            $utf8ar = $arabic->utf8Glyphs(substr($html, $p[$i - 1], $p[$i] - $p[$i - 1]));
+            $utf8ar = $arabic->utf8Glyphs(substr($html, $p[$i - 1], $p[$i] - $p[$i - 1]), 50, false);
             $html = substr_replace($html, $utf8ar, $p[$i - 1], $p[$i] - $p[$i - 1]);
         }
 
