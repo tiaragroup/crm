@@ -21,8 +21,7 @@ class UrgentInvoiceSource
         }
 
         $items = $quote->items()->orderBy('id')->when($lock, fn ($query) => $query->lockForUpdate())->get()
-            ->filter(fn ($item) =>
-                ! $item->is_included
+            ->filter(fn ($item) => ! $item->is_included
                 && $item->pricing_type !== 'included'
             )
             ->map(fn ($item) => [
@@ -58,9 +57,9 @@ class UrgentInvoiceSource
             'bank' => filled(config('urgent_invoice.bank.iban'))
                 ? config('urgent_invoice.bank')
                 : [
-                    'name' => $quote->getRawOriginal('bank_name'),
+                    'name'        => $quote->getRawOriginal('bank_name'),
                     'beneficiary' => $quote->getRawOriginal('bank_account_name'),
-                    'iban' => $quote->getRawOriginal('iban'),
+                    'iban'        => $quote->getRawOriginal('iban'),
                 ],
 
             'buyer' => [
@@ -68,7 +67,7 @@ class UrgentInvoiceSource
                     ?: $quote->person?->organization?->name,
                 'contact_name' => $quote->attention_name
                     ?: $quote->person?->name,
-                'email' => $quote->client_email,
+                'email'  => $quote->client_email,
                 'mobile' => $quote->client_mobile,
             ],
 
